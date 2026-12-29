@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-count-use"
+description = "Enables the count_use command without any pre-configured scope."
+commands.allow = ["count_use"]
+
+[[permission]]
+identifier = "deny-count-use"
+description = "Denies the count_use command without any pre-configured scope."
+commands.deny = ["count_use"]

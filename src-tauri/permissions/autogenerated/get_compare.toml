@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-compare"
+description = "Enables the get_compare command without any pre-configured scope."
+commands.allow = ["get_compare"]
+
+[[permission]]
+identifier = "deny-get-compare"
+description = "Denies the get_compare command without any pre-configured scope."
+commands.deny = ["get_compare"]
