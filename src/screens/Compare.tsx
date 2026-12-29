@@ -5,7 +5,7 @@ import { api, type Snapshot } from "../lib/api";
 import { baseName, count, extension, isRhino, size, when } from "../lib/format";
 import { Button, cx, Icon, Loading, Select, Switch } from "../ui";
 import { Missing } from "../viewer/Missing";
-import { PALETTES, STATUSES, WORDS, type PaletteName } from "../viewer/palette";
+import { PALETTES, STATUSES, wordColors, WORDS, type PaletteName } from "../viewer/palette";
 import type { Mode, Picked, Viewer } from "../viewer/viewer";
 import { ViewerPane } from "../viewer/ViewerPane";
 import { Failed, LargeFile } from "./Preview";
@@ -242,8 +242,8 @@ function Result({ data, names, palette, onError }: BodyProps & { data: Compariso
               style={{ left: `${split * 100}%` }}
               className="absolute inset-y-0 -ml-2 w-4 cursor-ew-resize"
             >
-              <div className="mx-auto h-full w-px bg-paper" />
-              <div className="absolute left-1/2 top-1/2 h-9 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-paper" />
+              <div className="mx-auto h-full w-px bg-accent" />
+              <div className="absolute left-1/2 top-1/2 h-9 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent" />
             </div>
           )}
           {plain && <p className="absolute right-3 top-12 rounded-float border bg-frame px-3 py-2">{plain}</p>}
@@ -255,7 +255,7 @@ function Result({ data, names, palette, onError }: BodyProps & { data: Compariso
           {STATUSES.map((s) => (
             <li key={s}>
               <label className={cx("flex h-7 items-center gap-2.5 px-4 hover:bg-hover", !totals[s] && "text-quiet")}>
-                <input type="checkbox" className="size-3.5 accent-paper" checked={!off.has(s)} onChange={() => setOff((o) => { const n = new Set(o); if (!n.delete(s)) n.add(s); return n; })} />
+                <input type="checkbox" className="size-3.5 accent-accent" checked={!off.has(s)} onChange={() => setOff((o) => { const n = new Set(o); if (!n.delete(s)) n.add(s); return n; })} />
                 <span className="size-2.5 rounded-[3px]" style={{ background: colors[s] }} />
                 <span className="flex-1">{WORDS[s]}</span>
                 <span className="tabular-nums text-quiet">{totals[s].toLocaleString()}</span>
@@ -270,7 +270,7 @@ function Result({ data, names, palette, onError }: BodyProps & { data: Compariso
         <div ref={list} className="min-h-0 flex-1 overflow-y-auto pb-3">
           {result.notes.map((n) => <p key={n} className="border-b px-4 py-2.5">{n}</p>)}
           {!items.length && <p className="px-4 py-4 text-quiet">No objects changed between these two states.</p>}
-          {groups.map(([layer, group]) => <Group key={layer} layer={layer} items={group} colors={colors} selected={selected} onPick={pick} />)}
+          {groups.map(([layer, group]) => <Group key={layer} layer={layer} items={group} colors={wordColors(palette)} selected={selected} onPick={pick} />)}
         </div>
         {missing.length > 0 && <div className="max-h-[30%] overflow-y-auto border-t px-4 py-3"><Missing objects={missing} /></div>}
       </aside>

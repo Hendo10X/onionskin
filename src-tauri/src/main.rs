@@ -33,7 +33,12 @@ fn open_window(app: &AppHandle, label: &str) {
     let (app, label) = (app.clone(), label.to_string());
     std::thread::spawn(move || {
         let page = WebviewUrl::App(if label == "save" { "index.html#save" } else { "index.html" }.into());
-        let b = WebviewWindowBuilder::new(&app, &label, page).title("Onionskin").decorations(false).background_color(Color(15, 15, 15, 255));
+        let (theme, (r, g, b)) = app.state::<AppState>().settings().theme();
+        let b = WebviewWindowBuilder::new(&app, &label, page)
+            .title("Onionskin")
+            .decorations(false)
+            .background_color(Color(r, g, b, 255))
+            .initialization_script(format!("window.onionskinTheme = '{theme}'"));
         let b = if label == "save" {
             b.inner_size(420.0, 400.0).resizable(false).always_on_top(true).skip_taskbar(true).center()
         } else {

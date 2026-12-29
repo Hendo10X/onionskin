@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FileRef } from "./engine/client";
 import { api, messageOf, type Found, type Project, type Settings, type Snapshot, type Trouble } from "./lib/api";
 import { baseName, when } from "./lib/format";
+import { applyTheme } from "./lib/theme";
 import { CompareScreen } from "./screens/Compare";
 import { ProjectScreen } from "./screens/Project";
 import { SettingsScreen } from "./screens/Settings";
@@ -78,6 +79,8 @@ export function App() {
     });
     return () => void stop.then((s) => s());
   }, [id, loadHistory]);
+
+  useEffect(() => void (settings && applyTheme(settings.theme)), [settings?.theme]);
 
   const open = (p: Project) => {
     setCurrent(p.id);
@@ -194,7 +197,7 @@ export function App() {
             <Button kind="ghost" aria-current={view.at === "settings" ? "page" : undefined} className={cx("justify-start px-2.5", view.at === "settings" && "bg-active !text-text")} onClick={() => setView({ at: "settings" })}><Icon name="gear" /> Settings</Button>
           </nav>
         )}
-        <main className={cx("relative min-w-0 flex-1", dropping && projects.length > 0 && "outline-2 -outline-offset-2 outline-paper")}>
+        <main className={cx("relative min-w-0 flex-1", dropping && projects.length > 0 && "outline-2 -outline-offset-2 outline-accent")}>
           {main}
           {restored && <Restored {...restored} onClose={() => setRestored(null)} onError={setError} />}
         </main>

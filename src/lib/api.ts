@@ -46,6 +46,7 @@ export interface Settings {
   keepDays: number;
   dailyDays: number;
   palette: "standard" | "colorblind";
+  theme: "dark" | "light" | "monokai" | "solarized";
   shortcutError: string | null;
   dataFolder: string;
 }

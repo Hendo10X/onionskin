@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Bounds, CompareResult, Scene, Status } from "../engine/types";
 import { Batch } from "./batch";
+import { isLight, themeColor } from "../lib/theme";
 import { PALETTES, STATUSES, WORDS, type PaletteName } from "./palette";
 
 export type Mode = "overlay" | "side" | "slider";
@@ -22,12 +23,13 @@ interface Layer {
   batch: Batch;
 }
 
-const BACKGROUND = 0x0f0f0f;
-const HIGHLIGHT = new THREE.Color("#ffffff");
 
 export class Viewer {
   onPick: (p: Picked | null) => void = () => {};
   private renderer: THREE.WebGLRenderer;
+  // The mode can only change in Settings, where no viewer is open.
+  private light = isLight();
+  private highlight = new THREE.Color(this.light ? "#1b1b1b" : "#ffffff");
   private world = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
   private controls: OrbitControls;
@@ -49,9 +51,9 @@ export class Viewer {
   lastFrame = 0;
 
   constructor(private host: HTMLElement) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.renderer.setClearColor(BACKGROUND);
+    this.renderer.setClearColor(themeColor("ground"), 1);
     this.renderer.setScissorTest(true);
     const canvas = this.renderer.domElement;
     canvas.className = "block h-full w-full outline-none";
@@ -106,7 +108,7 @@ export class Viewer {
     const color = (o: number) => {
       const c = scene.objects[o].color;
       let made = colors.get(c);
-      if (!made) colors.set(c, (made = soften(c)));
+      if (!made) colors.set(c, (made = soften(c, this.light)));
       return made;
     };
     this.add("new", "unchanged", scene, scene.objects.map((_, i) => i), color);
@@ -193,7 +195,7 @@ export class Viewer {
       for (const p of list) for (const l of this.layers) if (l.side === p.side) f(l.batch, p.object);
     };
     each(this.selected, (b, o) => b.reset(o));
-    each(objects, (b, o) => b.paint(o, HIGHLIGHT));
+    each(objects, (b, o) => b.paint(o, this.highlight));
     this.selected = objects;
     if (zoom) {
       const box = new THREE.Box3();
@@ -343,8 +345,10 @@ export class Viewer {
 
   // ---- Picture ----
 
-  /** The middle of the current view, small. Models rarely reach the edges. */
+  /** The middle of the current view, small. Models rarely reach the edges.
+   *  See-through behind the model, so it suits every color mode. */
   thumbnail(): Promise<Blob | null> {
+    this.renderer.setClearAlpha(0);
     this.render();
     const from = this.renderer.domElement;
     const out = document.createElement("canvas");
@@ -354,6 +358,8 @@ export class Viewer {
     const c = out.getContext("2d")!;
     c.imageSmoothingQuality = "high";
     c.drawImage(from, (from.width - w) / 2, (from.height - h) / 2, w, h, 0, 0, out.width, out.height);
+    this.renderer.setClearAlpha(1);
+    this.draw();
     return new Promise((done) => out.toBlob(done, "image/webp", 0.85));
   }
 
@@ -367,7 +373,7 @@ export class Viewer {
     out.width = source.width;
     out.height = source.height + foot;
     const c = out.getContext("2d")!;
-    c.fillStyle = "#0a0a0a";
+    c.fillStyle = themeColor("frame");
     c.fillRect(0, 0, out.width, out.height);
     c.drawImage(source, 0, 0);
     c.scale(scale, scale);
@@ -380,24 +386,24 @@ export class Viewer {
       while (text.length > 1 && c.measureText(`${text}…`).width > max) text = text.slice(0, -1);
       return `${text}…`;
     };
-    c.fillStyle = "#fafafa";
+    c.fillStyle = themeColor("text");
     c.font = font(600);
     const file = clip(names.file, width * 0.3);
     c.fillText(file, 16, top + 22);
     const at = 16 + c.measureText(file).width + 14;
-    c.fillStyle = "#a1a1a1";
+    c.fillStyle = themeColor("quiet");
     c.font = font(400);
     c.fillText(clip(`${names.old}  →  ${names.new}`, width - at - 16), at, top + 22);
     let x = 16;
     for (const s of STATUSES.filter((s) => this.shown.has(s))) {
       c.fillStyle = PALETTES[this.palette][s];
       c.fillRect(x, top + 45, 10, 10);
-      c.fillStyle = "#d4d4d4";
+      c.fillStyle = themeColor("text");
       c.fillText(WORDS[s], x + 16, top + 50);
       x += 16 + c.measureText(WORDS[s]).width + 20;
     }
     if (this.comparing && this.mode !== "overlay") {
-      c.fillStyle = "#fafafa";
+      c.fillStyle = themeColor("text");
       const middle = this.mode === "side" ? width / 2 : width * this.split;
       c.fillRect(middle - 0.5, 0, 1, top);
       c.fillText("Before", 16, 20);
@@ -419,9 +425,9 @@ export class Viewer {
   }
 }
 
-/** Layer colors are often black or full-strength. Keep the hue, but make shapes readable on dark. */
-function soften(rgb: number) {
+/** Layer colors are often black or full-strength. Keep the hue, but make shapes readable on the background. */
+function soften(rgb: number, light: boolean) {
   const c = new THREE.Color(rgb);
   const hsl = c.getHSL({ h: 0, s: 0, l: 0 });
-  return c.setHSL(hsl.h, Math.min(hsl.s, 0.75), THREE.MathUtils.clamp(hsl.l, 0.42, 0.85));
+  return c.setHSL(hsl.h, Math.min(hsl.s, 0.75), light ? THREE.MathUtils.clamp(hsl.l, 0.25, 0.72) : THREE.MathUtils.clamp(hsl.l, 0.42, 0.85));
 }

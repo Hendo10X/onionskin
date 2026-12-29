@@ -72,7 +72,7 @@ export function FileChooser({ found: first, project, onDone, onCancel }: { found
               <label className="flex h-9 items-center gap-3 px-3.5 hover:bg-hover">
                 <input
                   type="checkbox"
-                  className="size-3.5 accent-paper"
+                  className="size-3.5 accent-accent"
                   checked={!off.has(f.path)}
                   onChange={(e) => {
                     const next = new Set(off);

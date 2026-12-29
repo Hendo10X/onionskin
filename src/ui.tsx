@@ -10,7 +10,7 @@ export function Button({ kind = "normal", className, ...p }: ComponentProps<"but
       {...p}
       className={cx(
         "inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3 disabled:opacity-45",
-        kind === "primary" && "bg-paper font-semibold text-ink enabled:hover:bg-paper-hover",
+        kind === "primary" && "bg-accent font-semibold text-ink enabled:hover:bg-accent-hover",
         kind === "normal" && "border border-control bg-fill enabled:hover:bg-fill-hover",
         kind === "danger" && "border border-control bg-fill text-danger enabled:hover:bg-fill-hover",
         kind === "ghost" && "text-quiet enabled:hover:bg-active enabled:hover:text-text",
@@ -20,7 +20,7 @@ export function Button({ kind = "normal", className, ...p }: ComponentProps<"but
   );
 }
 
-export const field = "rounded-control border border-control bg-raised px-2.5 text-text placeholder:text-quiet focus:border-paper focus:outline-none";
+export const field = "rounded-control border border-control bg-raised px-2.5 text-text placeholder:text-quiet focus:border-accent focus:outline-none";
 
 export function Input({ className, ...p }: ComponentProps<"input">) {
   return <input {...p} className={cx(field, "h-7", className)} />;
@@ -32,7 +32,7 @@ export function Select({ className, ...p }: ComponentProps<"select">) {
 
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <RSwitch.Root checked={checked} onCheckedChange={onChange} aria-label={label} className="h-5 w-[34px] shrink-0 rounded-full bg-fill-hover p-[3px] data-[state=checked]:bg-paper">
+    <RSwitch.Root checked={checked} onCheckedChange={onChange} aria-label={label} className="h-5 w-[34px] shrink-0 rounded-full bg-fill-hover p-[3px] data-[state=checked]:bg-accent">
       <RSwitch.Thumb className="block size-[14px] rounded-full bg-text transition-transform duration-100 data-[state=checked]:translate-x-[14px] data-[state=checked]:bg-ink" />
     </RSwitch.Root>
   );
@@ -74,7 +74,7 @@ export function Loading({ text, part }: { text: string; part?: number }) {
       <span>{text}</span>
       {part !== undefined && (
         <span className="h-[3px] w-40 overflow-hidden rounded-full bg-fill">
-          <span className="block h-full bg-paper" style={{ width: `${Math.round(part * 100)}%` }} />
+          <span className="block h-full bg-accent" style={{ width: `${Math.round(part * 100)}%` }} />
         </span>
       )}
     </div>

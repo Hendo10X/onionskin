@@ -29,7 +29,7 @@ export function TitleBar({ title }: { title: string }) {
       <button type="button" aria-label={max ? "Restore window" : "Maximize"} className={button} onClick={() => void app.toggleMaximize()}>
         <svg width="10" height="10" {...line}>{max ? <path d="M.5 2.5h7v7h-7zM2.5 2.5v-2h7v7h-2" /> : <path d="M.5.5h9v9h-9z" />}</svg>
       </button>
-      <button type="button" aria-label="Close" className={cx(button, "hover:!bg-[#c42b1c]")} onClick={() => void app.close()}>
+      <button type="button" aria-label="Close" className={cx(button, "hover:!bg-[#c42b1c] hover:!text-white")} onClick={() => void app.close()}>
         <svg width="10" height="10" {...line}><path d="M.5.5l9 9M9.5.5l-9 9" /></svg>
       </button>
     </header>

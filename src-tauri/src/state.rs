@@ -37,11 +37,21 @@ pub struct Settings {
     pub keep_days: i64,
     pub daily_days: i64,
     pub palette: String,
+    pub theme: String,
+}
+
+/// Each color mode and its window background, shown until the page has loaded. Same as in styles.css.
+pub const THEMES: [(&str, (u8, u8, u8)); 4] = [("dark", (0x1f, 0x1f, 0x1f)), ("light", (0xff, 0xff, 0xff)), ("monokai", (0x27, 0x28, 0x22)), ("solarized", (0x00, 0x2b, 0x36))];
+
+impl Settings {
+    pub fn theme(&self) -> (&'static str, (u8, u8, u8)) {
+        THEMES.into_iter().find(|(name, _)| *name == self.theme).unwrap_or(THEMES[0])
+    }
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { autostart: false, autostart_asked: false, shortcut: "Ctrl+Alt+S".into(), keep_days: 7, daily_days: 30, palette: "standard".into() }
+        Settings { autostart: false, autostart_asked: false, shortcut: "Ctrl+Alt+S".into(), keep_days: 7, daily_days: 30, palette: "standard".into(), theme: "dark".into() }
     }
 }
 

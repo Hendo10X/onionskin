@@ -105,7 +105,7 @@ function SceneView({ scene, hash }: { scene: Scene; hash: string }) {
             {used.map((l) => (
               <li key={l.i}>
                 <label className="flex h-7 items-center gap-2.5 px-3 hover:bg-hover">
-                  <input type="checkbox" className="size-3.5 accent-paper" checked={!hidden.has(l.i)} onChange={() => setHidden((h) => { const n = new Set(h); if (!n.delete(l.i)) n.add(l.i); return n; })} />
+                  <input type="checkbox" className="size-3.5 accent-accent" checked={!hidden.has(l.i)} onChange={() => setHidden((h) => { const n = new Set(h); if (!n.delete(l.i)) n.add(l.i); return n; })} />
                   <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: `#${l.color.toString(16).padStart(6, "0")}` }} />
                   <span className="min-w-0 flex-1 truncate" title={l.path}>{l.path}</span>
                   <span className="tabular-nums text-quiet">{l.n.toLocaleString()}</span>

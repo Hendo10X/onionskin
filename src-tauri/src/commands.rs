@@ -2,7 +2,7 @@
 //! except a project folder the user picked or dropped.
 use crate::{
     apply_shortcut,
-    state::{AppState, Settings, Trouble, default_extensions, lock},
+    state::{AppState, Settings, THEMES, Trouble, default_extensions, lock},
     watch::Message,
 };
 use onionskin_store::{Error, FileChange, FoundFile, Kind, Project, Result, Snapshot, StorageUse, clean_extensions, scan};
@@ -241,6 +241,9 @@ pub fn set_settings(app: AppHandle, state: S, settings: Settings) -> Result<Sett
     let before = state.settings();
     if !(1..=365).contains(&settings.keep_days) || !(0..=3650).contains(&settings.daily_days) {
         return Err(Error::Invalid("Keep autosaves for at least one day.".into()));
+    }
+    if !THEMES.iter().any(|(name, _)| *name == settings.theme) {
+        return Err(Error::Invalid("That color mode doesn't exist.".into()));
     }
     if settings.autostart != before.autostart {
         let auto = app.autolaunch();

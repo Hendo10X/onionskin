@@ -1,6 +1,7 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api, messageOf, type Project, type Settings, type StorageUse } from "../lib/api";
 import { size } from "../lib/format";
+import { THEMES } from "../lib/theme";
 import { Button, cx, Dialog, field, Select, Switch } from "../ui";
 
 function Row({ title, hint, children }: { title: string; hint?: ReactNode; children?: ReactNode }) {
@@ -32,9 +33,33 @@ function Shortcut({ value, onChange }: { value: string; onChange: (v: string) =>
     onChange([...mods, main].join("+"));
   };
   return (
-    <button type="button" onClick={() => setListening(true)} onBlur={() => setListening(false)} onKeyDown={key} className={cx(field, "h-7 min-w-[130px] text-center", listening && "border-paper text-quiet")}>
+    <button type="button" onClick={() => setListening(true)} onBlur={() => setListening(false)} onKeyDown={key} className={cx(field, "h-7 min-w-[130px] text-center", listening && "border-accent text-quiet")}>
       {listening ? "Press the keys" : value || "Off"}
     </button>
+  );
+}
+
+function Themes({ value, onChange }: { value: Settings["theme"]; onChange: (t: Settings["theme"]) => void }) {
+  return (
+    <fieldset className="border-b py-3">
+      <legend className="float-left mb-2.5 w-full">Color mode</legend>
+      <div className="clear-both grid grid-cols-4 gap-3">
+        {THEMES.map(([theme, name]) => (
+          <label key={theme} className="block">
+            <input type="radio" name="theme" className="peer sr-only" checked={value === theme} onChange={() => onChange(theme)} />
+            <span data-theme={theme} aria-hidden className={cx("flex h-[68px] overflow-hidden rounded-control border border-control bg-ground", value === theme && "outline-2 outline-offset-2 outline-accent")}>
+              <span className="w-1/4 border-r bg-frame" />
+              <span className="flex flex-1 flex-col gap-1.5 p-2.5">
+                <span className="h-1 w-4/5 rounded-full bg-text" />
+                <span className="h-1 w-3/5 rounded-full bg-quiet" />
+                <span className="mt-auto h-3.5 w-9 rounded-[3px] bg-accent" />
+              </span>
+            </span>
+            <span className={cx("mt-2 block peer-focus-visible:underline", value === theme ? "font-semibold" : "text-quiet")}>{name}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -56,6 +81,7 @@ export function SettingsScreen({ settings, projects, onSettings, onRemoved, onEd
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-[620px] px-8 pb-12 pt-8">
         <h1 className="mb-4 text-[20px] font-semibold tracking-[-0.01em]">Settings</h1>
+        <Themes value={settings.theme} onChange={(theme) => set({ theme })} />
         <Row title="Start with Windows" hint="Runs quietly in the tray, so no save is missed.">
           <Switch label="Start with Windows" checked={settings.autostart} onChange={(autostart) => set({ autostart, autostartAsked: true })} />
         </Row>
@@ -108,7 +134,7 @@ function RemoveDialog({ project, onClose, onDone }: { project: Project; onClose:
   const go = () => void api.removeProject(project.id, remove).then(onDone, (e) => setError(messageOf(e)));
   const option = (value: boolean, title: string, hint: string) => (
     <label className="flex gap-3 rounded-control px-2 py-2 hover:bg-hover">
-      <input type="radio" name="history" className="mt-0.5 size-3.5 accent-paper" checked={remove === value} onChange={() => setRemove(value)} />
+      <input type="radio" name="history" className="mt-0.5 size-3.5 accent-accent" checked={remove === value} onChange={() => setRemove(value)} />
       <span><span className="block text-text">{title}</span>{hint}</span>
     </label>
   );
