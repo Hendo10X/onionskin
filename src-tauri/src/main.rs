@@ -42,7 +42,7 @@ fn open_window(app: &AppHandle, label: &str) {
         let b = if label == "save" {
             b.inner_size(420.0, 400.0).resizable(false).always_on_top(true).skip_taskbar(true).center()
         } else {
-            b.inner_size(1200.0, 800.0).min_inner_size(760.0, 480.0).center()
+            b.inner_size(1200.0, 800.0).min_inner_size(880.0, 560.0).center()
         };
         if let Ok(w) = b.build() {
             let _ = w.set_focus();

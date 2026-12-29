@@ -26,6 +26,8 @@ interface Layer {
 
 export class Viewer {
   onPick: (p: Picked | null) => void = () => {};
+  /** The user started turning, moving or zooming. */
+  onMove: () => void = () => {};
   private renderer: THREE.WebGLRenderer;
   // The mode can only change in Settings, where no viewer is open.
   private light = isLight();
@@ -56,7 +58,7 @@ export class Viewer {
     this.renderer.setClearColor(themeColor("ground"), 1);
     this.renderer.setScissorTest(true);
     const canvas = this.renderer.domElement;
-    canvas.className = "block h-full w-full outline-none";
+    canvas.className = "block h-full w-full cursor-grab outline-none active:cursor-grabbing";
     host.append(canvas);
 
     this.camera.up.set(0, 0, 1);
@@ -68,12 +70,13 @@ export class Viewer {
     lamp.target.position.set(0, 0, -1);
     this.world.add(this.camera);
 
-    // Rhino's mouse: right-drag turns, Shift and right-drag pans, scroll zooms.
+    // Left-drag turns, as most people expect, and so does Rhino's right-drag. With Shift, either one moves. A left click still picks.
     this.controls = new OrbitControls(this.camera, canvas);
-    this.controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+    this.controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
     this.controls.zoomToCursor = true;
     this.controls.zoomSpeed = 1.6;
     this.controls.addEventListener("change", this.draw);
+    this.controls.addEventListener("start", () => this.onMove());
 
     canvas.addEventListener("pointerdown", this.press);
     canvas.addEventListener("pointerup", this.release);

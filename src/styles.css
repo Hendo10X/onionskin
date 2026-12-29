@@ -83,9 +83,9 @@
     --color-quiet: #b5b19c;
     --color-line: #ffffff17;
     --color-control: #ffffff29;
-    --color-accent: #f92672;
-    --color-accent-hover: #ff4d8d;
-    --color-ink: #1b0710;
+    --color-accent: #e41c62;
+    --color-accent-hover: #cc1555;
+    --color-ink: #ffffff;
     --color-danger: #ff9a6b;
     --color-warn: #e6db74;
   }
