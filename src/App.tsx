@@ -6,12 +6,14 @@ import { baseName, when } from "./lib/format";
 import { applyTheme } from "./lib/theme";
 import { CompareScreen } from "./screens/Compare";
 import { ProjectScreen } from "./screens/Project";
+import { RecoverScreen } from "./screens/Recover";
 import { SettingsScreen } from "./screens/Settings";
 import { FileChooser, Welcome } from "./screens/Setup";
+import { StatusButton, StatusDialog, StatusToast, useCopyStatus, useProtection } from "./Status";
 import { TitleBar } from "./TitleBar";
 import { Button, cx, Icon, Notice } from "./ui";
 
-type View = { at: "project" } | { at: "settings" } | { at: "setup"; found: Found; project?: Project } | { at: "compare"; old: FileRef; next: FileRef };
+type View = { at: "project" } | { at: "recover" } | { at: "settings" } | { at: "setup"; found: Found; project?: Project } | { at: "compare"; old: FileRef; next: FileRef };
 
 export function App() {
   const [projects, setProjects] = useState<Project[] | null>(null);
@@ -24,6 +26,9 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState<{ path: string; folder: boolean } | null>(null);
   const [dropping, setDropping] = useState(false);
+  const [copy, loadCopy] = useCopyStatus();
+  const [details, setDetails] = useState(false);
+  const now = useProtection(projects, trouble, copy);
 
   const project = projects?.find((p) => p.id === current) ?? projects?.[0];
   const id = project?.id;
@@ -102,11 +107,22 @@ export function App() {
   // Wait for everything the first screen depends on, so the wrong one never flashes by.
   if (!projects || !settings || !trouble) return <div className="h-full bg-ground" />;
   const list = history && history.project === id ? history.list : null;
-  const locked = id ? trouble.locked[id] : undefined;
-  const title = view.at === "settings" ? "Settings" : view.at === "setup" ? view.found.name : (project?.name ?? "Onionskin");
+  const title = view.at === "recover" ? "Recover" : view.at === "settings" ? "Settings" : view.at === "setup" ? view.found.name : (project?.name ?? "Onionskin");
 
   let main;
-  if (trouble.damaged)
+  if (view.at === "recover")
+    main = (
+      <RecoverScreen
+        existing={projects.length > 0 || !!trouble.damaged}
+        onCancel={() => setView({ at: projects.length ? "settings" : "project" })}
+        onDone={() => {
+          setCurrent(null);
+          setSelected(null);
+          setView({ at: "project" });
+        }}
+      />
+    );
+  else if (trouble.damaged)
     main = (
       <div className="grid h-full place-items-center p-8">
         <div className="max-w-[440px]">
@@ -115,6 +131,8 @@ export function App() {
           <p className="mt-3 text-quiet">
             Recording is paused. To keep a chance of recovering it, copy this folder somewhere safe before doing anything else: <span className="select-text break-all text-text">{settings.dataFolder}</span>
           </p>
+          <p className="mt-5 text-quiet">If you kept a second copy, you can go back to it. This history will be set aside, not deleted.</p>
+          <Button kind="primary" className="mt-3" onClick={() => setView({ at: "recover" })}>Recover from a second copy</Button>
         </div>
       </div>
     );
@@ -133,13 +151,19 @@ export function App() {
       <SettingsScreen
         settings={settings}
         projects={projects}
+        copy={copy}
+        onCopyChanged={() => {
+          setError(null);
+          loadCopy();
+        }}
+        onRecover={() => setView({ at: "recover" })}
         onSettings={setSettings}
         onRemoved={() => void loadProjects()}
         onEditFiles={(p) => void api.scanFolder(p.path, p.extensions).then((found) => setView({ at: "setup", found, project: p }), (e) => setError(messageOf(e)))}
         onError={setError}
       />
     );
-  else if (!project) main = <Welcome onChoose={() => void choose()} dropping={dropping} error={error} />;
+  else if (!project) main = <Welcome onChoose={() => void choose()} onRecover={() => setView({ at: "recover" })} dropping={dropping} error={error} />;
   else if (!list) main = null;
   else if (view.at === "compare")
     main = <CompareScreen snapshots={list} old={view.old} next={view.next} palette={settings.palette} onChange={(old, next) => setView({ at: "compare", old, next })} onBack={() => setView({ at: "project" })} onError={setError} />;
@@ -158,17 +182,19 @@ export function App() {
       />
     );
 
-  const side = projects.length > 0 && !trouble.damaged && view.at !== "compare";
+  const side = projects.length > 0 && !trouble.damaged && view.at !== "compare" && view.at !== "recover";
+  const status = now && copy && view.at !== "recover" && {
+    now,
+    projects,
+    trouble,
+    copy,
+    onFind: (p: Project) => void relocate(p),
+    onSetUp: () => setView({ at: "settings" }),
+  };
   return (
     <div className="flex h-full flex-col">
-      <TitleBar title={title} />
-      {trouble.lowDisk && <Notice>{trouble.lowDisk}</Notice>}
-      {locked && <Notice>{locked.map(baseName).join(", ")} can't be read, because another app has locked {locked.length === 1 ? "it" : "them"}. We'll keep trying.</Notice>}
-      {project && !project.available && view.at !== "settings" && view.at !== "setup" && (
-        <Notice action={<Button onClick={() => void relocate(project)}>Find the folder</Button>}>
-          {project.name} isn't at {project.path} any more. Its history is safe, but new saves aren't being recorded.
-        </Notice>
-      )}
+      <TitleBar title={title}>{status && <StatusButton now={status.now} onOpen={() => setDetails(true)} />}</TitleBar>
+      {status && details && <StatusDialog {...status} onClose={() => setDetails(false)} />}
       {error && projects.length > 0 && <Notice tone="danger" action={<Button onClick={() => setError(null)}>Dismiss</Button>}>{error}</Notice>}
       {project && !settings.autostartAsked && view.at === "project" && (
         <div className="flex items-center gap-3 border-b bg-raised px-4 py-2">
@@ -199,7 +225,10 @@ export function App() {
         )}
         <main className={cx("relative min-w-0 flex-1", dropping && projects.length > 0 && "outline-2 -outline-offset-2 outline-accent")}>
           {main}
-          {restored && <Restored {...restored} onClose={() => setRestored(null)} onError={setError} />}
+          <div className="pointer-events-none absolute bottom-[60px] right-3 z-30 flex flex-col gap-2 [&>*]:pointer-events-auto">
+            {status && view.at !== "setup" && <StatusToast {...status} onOpen={() => setDetails(true)} />}
+            {restored && <Restored {...restored} onClose={() => setRestored(null)} onError={setError} />}
+          </div>
         </main>
       </div>
     </div>
@@ -211,7 +240,7 @@ function Restored({ path, folder, onClose, onError }: { path: string; folder: bo
   useEffect(() => focus.current?.focus(), [path]);
   const go = (reveal: boolean) => void api.openRestored(path, reveal).then(onClose, (e) => onError(messageOf(e)));
   return (
-    <div role="status" className="absolute bottom-3 right-3 z-30 w-[340px] rounded-float border border-control bg-raised p-4">
+    <div role="status" className="toast w-[320px] rounded-float border border-control bg-raised p-4">
       <p className="font-semibold">{folder ? "Version restored" : "Copy restored"}</p>
       <p className="mt-1 break-words text-quiet">{baseName(path)} matches the saved original exactly. Your current {folder ? "files weren't" : "file wasn't"} touched.</p>
       <div className="mt-3 flex justify-end gap-2">

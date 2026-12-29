@@ -1,5 +1,6 @@
-//! Used only by tests/crash.rs: edits, captures, restores and cleans up until it is killed.
-use onionskin_store::{ChunkSizes, Kind, Options, Store, hash_file};
+//! Used only by tests/crash.rs and tests/copy.rs: edits, captures, restores, cleans up and, given a
+//! folder for it, keeps a second copy, until it is killed.
+use onionskin_store::{ChunkSizes, Kind, Options, Store, copy::{ROOM, Target}, hash_file};
 use std::{fs, io::Write, path::Path};
 
 pub struct Rng(pub u64);
@@ -50,6 +51,11 @@ fn main() {
                 log.write_all(format!("D {id}\n").as_bytes()).unwrap();
                 store.delete_snapshots(&[id]).unwrap();
             }
+        }
+        if let Some(folder) = a.get(6) {
+            let t = Target { folder: Path::new(folder), id: "pc", owner: "me", computer: "", started: false, room: ROOM, check: false };
+            store.copy_to(&t, &mut |_, _| true).unwrap();
+            log.write_all(b"C\n").unwrap();
         }
         if rng.next() % 5 == 0
             && let Some((id, _)) = mine.last()

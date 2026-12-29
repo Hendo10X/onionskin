@@ -1,11 +1,11 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cx, Mark } from "./ui";
 
 const app = getCurrentWindow();
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 1 };
 
-export function TitleBar({ title }: { title: string }) {
+export function TitleBar({ title, children }: { title: string; children?: ReactNode }) {
   const [max, setMax] = useState(false);
   useEffect(() => {
     // Snapping and keyboard shortcuts change this too, so ask the window each time.
@@ -23,6 +23,7 @@ export function TitleBar({ title }: { title: string }) {
           <Mark /> Onionskin
         </span>
       </div>
+      {children}
       <button type="button" aria-label="Minimize" className={button} onClick={() => void app.minimize()}>
         <svg width="10" height="10" {...line}><path d="M0 5.5h10" /></svg>
       </button>

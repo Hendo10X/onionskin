@@ -1,7 +1,8 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
-import { api, messageOf, type Project, type Settings, type StorageUse } from "../lib/api";
-import { size } from "../lib/format";
+import { api, messageOf, type CopyStatus, type Project, type Settings, type StorageUse } from "../lib/api";
+import { ago, size } from "../lib/format";
 import { THEMES } from "../lib/theme";
+import { useSecondCopy } from "../Status";
 import { Button, cx, Dialog, field, Select, Switch } from "../ui";
 
 function Row({ title, hint, children }: { title: string; hint?: ReactNode; children?: ReactNode }) {
@@ -66,14 +67,18 @@ function Themes({ value, onChange }: { value: Settings["theme"]; onChange: (t: S
 interface Props {
   settings: Settings;
   projects: Project[];
+  copy: CopyStatus | null;
+  onCopyChanged: () => void;
+  onRecover: () => void;
   onSettings: (s: Settings) => void;
   onRemoved: () => void;
   onEditFiles: (p: Project) => void;
   onError: (m: string) => void;
 }
 
-export function SettingsScreen({ settings, projects, onSettings, onRemoved, onEditFiles, onError }: Props) {
+export function SettingsScreen({ settings, projects, copy, onCopyChanged, onRecover, onSettings, onRemoved, onEditFiles, onError }: Props) {
   const [storage, setStorage] = useState<StorageUse | null>(null);
+  const second = useSecondCopy(onCopyChanged, onError);
   const [removing, setRemoving] = useState<Project | null>(null);
   useEffect(() => void api.storage().then(setStorage, () => {}), [projects]);
   const set = (change: Partial<Settings>) => void api.setSettings({ ...settings, ...change }).then(onSettings, (e) => onError(messageOf(e)));
@@ -94,6 +99,25 @@ export function SettingsScreen({ settings, projects, onSettings, onRemoved, onEd
             {[...new Set([3, 7, 14, 30, 90, settings.keepDays])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{d} days</option>)}
           </Select>
         </Row>
+        <Row
+          title="Keep a second copy"
+          hint={
+            copy?.folder ? (
+              <>
+                In <span className="select-text break-all">{copy.folder}</span>.{" "}
+                {copy.error ? <span className="text-warn">{copy.error}</span> : copy.progress !== null ? `${Math.floor(copy.progress * 100)}% done.` : copy.finished ? `Last brought up to date ${ago(copy.finished)}.` : "Making the first copy."}
+              </>
+            ) : (
+              "Saves your whole history to a USB drive or a cloud folder such as OneDrive, so a broken PC can't take it. It isn't password-protected, so anyone with the drive can open it."
+            )
+          }
+        >
+          {copy?.folder && <Button kind="ghost" onClick={second.turnOff}>Turn off</Button>}
+          <Button onClick={second.pick} disabled={!copy}>{copy?.folder ? "Change" : "Choose a folder"}</Button>
+        </Row>
+        <Row title="Recover from a second copy" hint="Brings back projects from another PC, or from this one before something went wrong.">
+          <Button onClick={onRecover}>Recover</Button>
+        </Row>
         <Row title="Compare colors" hint="The second set stays distinct with color blindness.">
           <Select aria-label="Compare colors" value={settings.palette} onChange={(e) => set({ palette: e.target.value as Settings["palette"] })}>
             <option value="standard">Green, red, amber, purple</option>
@@ -105,7 +129,7 @@ export function SettingsScreen({ settings, projects, onSettings, onRemoved, onEd
           hint={
             <>
               {storage && storage.asCopies > storage.stored * 1.05 && <>Full copies of every state would take {size(storage.asCopies)}. </>}
-              Kept in <span className="select-text break-all">{settings.dataFolder}</span>. This isn't a backup: if this drive fails, the history goes with it.
+              Kept in <span className="select-text break-all">{settings.dataFolder}</span>.{!copy?.folder && " There's no second copy, so if this drive fails, the history goes with it."}
             </>
           }
         >
@@ -123,6 +147,7 @@ export function SettingsScreen({ settings, projects, onSettings, onRemoved, onEd
           </Row>
         ))}
       </div>
+      {second.dialog}
       {removing && <RemoveDialog project={removing} onClose={() => setRemoving(null)} onDone={() => { setRemoving(null); onRemoved(); }} />}
     </div>
   );

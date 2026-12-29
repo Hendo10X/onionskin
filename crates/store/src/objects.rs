@@ -64,12 +64,24 @@ fn read_error(e: io::Error, label: &str) -> Error {
     }
 }
 
+/// Decompress a stored chunk and check it against its name.
+pub fn unpack(raw: &[u8], hash: &str, max: usize) -> Result<Vec<u8>> {
+    let bad = || Error::Damaged("a stored piece of a file doesn't match its fingerprint".into());
+    let data = zstd::bulk::decompress(raw, max.max(ChunkSizes::default().max)).map_err(|_| bad())?;
+    if blake3::hash(&data).to_hex().as_str() != hash { Err(bad()) } else { Ok(data) }
+}
+
 impl Objects {
     pub fn new(data: &Path, sizes: ChunkSizes) -> Result<Self> {
         let o = Objects { root: data.join("objects"), tmp: data.join("tmp"), sizes };
         fs::create_dir_all(&o.root)?;
         fs::create_dir_all(&o.tmp)?;
         Ok(o)
+    }
+
+    /// Without creating anything, for reading from a copy.
+    pub fn at(data: &Path, sizes: ChunkSizes) -> Self {
+        Objects { root: data.join("objects"), tmp: data.join("tmp"), sizes }
     }
 
     pub fn path(&self, hash: &str) -> PathBuf {
@@ -106,12 +118,7 @@ impl Objects {
             io::ErrorKind::NotFound => Error::Damaged("a stored piece of a file is missing".into()),
             _ => Error::Io(e),
         })?;
-        let bad = || Error::Damaged("a stored piece of a file doesn't match its fingerprint".into());
-        let data = zstd::bulk::decompress(&raw, max.max(ChunkSizes::default().max)).map_err(|_| bad())?;
-        if blake3::hash(&data).to_hex().as_str() != hash {
-            return Err(bad());
-        }
-        Ok(data)
+        unpack(&raw, hash, max)
     }
 
     pub fn get(&self, hash: &str) -> Result<Vec<u8>> {

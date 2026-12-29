@@ -1,6 +1,8 @@
 #![windows_subsystem = "windows"]
 
 mod commands;
+mod copier;
+mod recover;
 mod state;
 mod watch;
 
@@ -132,11 +134,18 @@ fn main() {
             commands::export_png,
             commands::export_usage,
             commands::count_use,
+            commands::get_copy_status,
+            commands::check_copy_folder,
+            commands::set_second_copy,
+            commands::copy_now,
+            commands::find_copies,
+            commands::recover,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
             let (send, receive) = std::sync::mpsc::channel();
-            app.manage(AppState::new(&commands::data_folder(&handle), send.clone()));
+            let (ask, asked) = std::sync::mpsc::channel();
+            app.manage(AppState::new(&commands::data_folder(&handle), send.clone(), ask));
 
             let menu = MenuBuilder::new(app)
                 .items(&[
@@ -167,6 +176,8 @@ fn main() {
             if !std::env::args().any(|a| a == HIDDEN) {
                 open_window(&handle, "main");
             }
+            let copying = handle.clone();
+            std::thread::spawn(move || copier::run(copying, asked));
             std::thread::spawn(move || watch::run(handle, send, receive));
             Ok(())
         })

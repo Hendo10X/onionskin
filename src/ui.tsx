@@ -82,6 +82,8 @@ export function Loading({ text, part }: { text: string; part?: number }) {
 }
 
 const PATHS = {
+  check: "M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8M5.4 8.2l1.8 1.8 3.4-3.8",
+  alert: "M8 2 14.4 13.5H1.6zM8 6.5v3M8 11.6h.01",
   plus: "M8 3v10M3 8h10",
   gear: "M8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2",
   right: "M6 3.5 10.5 8 6 12.5",

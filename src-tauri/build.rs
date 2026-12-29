@@ -5,6 +5,7 @@ const COMMANDS: &[&str] = &[
     "read_file_at", "restore_file", "restore_version", "open_restored",
     "get_compare", "put_compare", "get_scene", "put_scene",
     "get_settings", "set_settings", "get_status", "get_storage", "export_png", "export_usage", "count_use",
+    "get_copy_status", "check_copy_folder", "set_second_copy", "copy_now", "find_copies", "recover",
 ];
 
 fn main() {

@@ -12,6 +12,14 @@ export function when(ms: number, now = Date.now()) {
   return `${(d.getFullYear() === today.getFullYear() ? day : dayYear).format(d)}, ${time.format(d)}`;
 }
 
+export function ago(ms: number, now = Date.now()) {
+  const min = Math.floor((now - ms) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  if (min < 1440) return `${Math.floor(min / 60)} h ago`;
+  return min < 2880 ? "1 day ago" : `${Math.floor(min / 1440)} days ago`;
+}
+
 export function size(bytes: number) {
   if (bytes < 1000) return `${bytes} B`;
   const units = ["KB", "MB", "GB", "TB"];

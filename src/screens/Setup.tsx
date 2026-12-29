@@ -3,7 +3,7 @@ import { api, messageOf, type Found, type Project } from "../lib/api";
 import { count, size } from "../lib/format";
 import { Button, Input, Mark } from "../ui";
 
-export function Welcome({ onChoose, dropping, error }: { onChoose: () => void; dropping: boolean; error: string | null }) {
+export function Welcome({ onChoose, onRecover, dropping, error }: { onChoose: () => void; onRecover: () => void; dropping: boolean; error: string | null }) {
   return (
     <div className="grid h-full place-items-center p-8">
       <div className="flex max-w-[400px] flex-col items-start">
@@ -14,6 +14,8 @@ export function Welcome({ onChoose, dropping, error }: { onChoose: () => void; d
           Choose a folder
         </Button>
         <p className="mt-3 text-quiet">{dropping ? "Drop it to add this folder." : "Or drop a folder here."}</p>
+        <p className="mt-8 text-quiet">New PC, or lost your files?</p>
+        <Button className="mt-2" onClick={onRecover}>Recover from a second copy</Button>
         {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
       </div>
     </div>
@@ -104,7 +106,7 @@ export function FileChooser({ found: first, project, onDone, onCancel }: { found
         <p className="flex-1 text-quiet">
           {project
             ? "Files you untick stop being recorded. Their earlier versions stay."
-            : "History is stored on this computer, so it isn't a backup. If the drive fails, it goes too. Keep copying your work somewhere else."}
+            : "History is stored on this computer. To be safe if its drive fails, keep a second copy on a USB drive or in OneDrive. You can set that up in Settings."}
         </p>
         <Button onClick={onCancel} disabled={busy}>Cancel</Button>
         <Button kind="primary" onClick={() => void done()} disabled={busy}>

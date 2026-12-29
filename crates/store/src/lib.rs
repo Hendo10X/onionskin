@@ -1,4 +1,5 @@
 //! Onionskin's storage engine. It only ever reads the user's model files.
+pub mod copy;
 mod error;
 mod objects;
 pub mod platform;
@@ -136,7 +137,7 @@ pub fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
 
-fn new_id() -> String {
+pub fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 

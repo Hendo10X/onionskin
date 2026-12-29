@@ -1,12 +1,13 @@
 //! Notices saves, waits for each file to settle, then records an autosave.
 use crate::{
+    copier::Ask,
     notify_user, set_tray_busy,
     state::{AppState, lock},
 };
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use onionskin_store::{Error, Kind, now_ms, scan};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
     sync::mpsc::{Receiver, RecvTimeoutError, Sender},
@@ -61,10 +62,15 @@ struct Watch {
     watchers: HashMap<String, (String, RecommendedWatcher)>,
     pending: BTreeMap<String, Pending>,
     cleaned: HashMap<String, i64>,
+    /// Projects whose folder is missing, and the user has been told.
+    gone: HashSet<String>,
 }
 
 pub fn run(app: AppHandle, send: Sender<Message>, receive: Receiver<Message>) {
-    let mut w = Watch { app, send, watchers: HashMap::new(), pending: BTreeMap::new(), cleaned: HashMap::new() };
+    let mut w = Watch { app, send, watchers: HashMap::new(), pending: BTreeMap::new(), cleaned: HashMap::new(), gone: HashSet::new() };
+    if let Err(e) = w.state().store() {
+        notify_user(&w.app, "Recording has stopped", &e.to_string());
+    }
     w.refresh(true);
     let mut patrolled = Instant::now();
     loop {
@@ -111,6 +117,13 @@ impl Watch {
         let Ok(store) = self.state().store() else { return };
         let Ok(projects) = store.projects() else { return };
         self.watchers.retain(|id, (path, _)| projects.iter().any(|p| &p.id == id && &p.path == path && p.available));
+        for p in &projects {
+            if p.available {
+                self.gone.remove(&p.id);
+            } else if self.gone.insert(p.id.clone()) {
+                notify_user(&self.app, &format!("Recording has stopped for {}", p.name), &format!("Its folder isn't at {} any more.", p.path));
+            }
+        }
         for p in projects.iter().filter(|p| p.available) {
             let new = !self.watchers.contains_key(&p.id);
             if new && let Some(w) = self.watch(&p.id, &p.path, p.extensions.clone()) {
@@ -181,8 +194,12 @@ impl Watch {
                 if out.snapshot.is_some() {
                     let _ = store.count_use("autosave");
                     let _ = self.app.emit("history-changed", id);
+                    let _ = self.state().copier.send(Ask::Later);
                 }
-                self.trouble(|t| t.low_disk = None);
+                self.trouble(|t| {
+                    t.low_disk = None;
+                    t.failing.remove(id);
+                });
                 if out.skipped.is_empty() {
                     self.pending.remove(id);
                     self.trouble(|t| drop(t.locked.remove(id)));
@@ -190,6 +207,9 @@ impl Watch {
                     p.retry();
                     if p.failing_since.is_some_and(|t| t.elapsed() > PATIENCE) {
                         let names: Vec<String> = out.skipped.iter().map(|s| s.path.clone()).collect();
+                        if !lock(&self.state().trouble).locked.contains_key(id) {
+                            notify_user(&self.app, "A file isn't being recorded", &format!("{} is locked by another app. We'll keep trying.", names.join(", ")));
+                        }
                         self.trouble(|t| drop(t.locked.insert(id.into(), names)));
                     }
                 }
@@ -198,11 +218,13 @@ impl Watch {
             Err(Error::FolderMissing) | Err(Error::NotFound(_)) => {
                 self.pending.remove(id);
                 self.watchers.remove(id);
-                let _ = self.app.emit("projects-changed", ());
+                self.refresh(false);
             }
             Err(e) => {
+                let mut lasting = false;
                 if let Some(p) = self.pending.get_mut(id) {
                     p.retry();
+                    lasting = p.failing_since.is_some_and(|t| t.elapsed() > PATIENCE);
                 }
                 if let Error::LowDisk { .. } = e {
                     let message = e.to_string();
@@ -211,6 +233,12 @@ impl Watch {
                     if first {
                         notify_user(&self.app, "Recording is paused", &message);
                     }
+                } else if lasting {
+                    let message = e.to_string();
+                    if !lock(&self.state().trouble).failing.contains_key(id) {
+                        notify_user(&self.app, "Recording has stopped", &message);
+                    }
+                    self.trouble(|t| drop(t.failing.insert(id.into(), message)));
                 }
             }
         }
@@ -226,6 +254,7 @@ impl Watch {
         let s = self.state().settings();
         if store.clean_up_autosaves(id, now, s.keep_days, s.daily_days).is_ok_and(|freed| freed > 0) {
             let _ = self.app.emit("history-changed", id);
+            let _ = self.state().copier.send(Ask::Later);
         }
     }
 

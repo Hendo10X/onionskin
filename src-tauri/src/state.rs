@@ -3,16 +3,30 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashSet},
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard, mpsc::Sender},
+    sync::{Arc, Mutex, MutexGuard, RwLock, atomic::AtomicU64, mpsc::Sender},
 };
 
-use crate::watch::Message;
+use crate::{
+    copier::{Ask, Live},
+    watch::Message,
+};
+
+/// Names the folder inside `home` with the history in use, once one has been recovered. Until then it's `home`.
+const CURRENT: &str = "current-history";
 
 pub struct AppState {
     /// The error is kept, so a damaged history gets explained instead of crashing the app.
-    store: std::result::Result<Arc<Store>, String>,
-    pub data: PathBuf,
+    store: RwLock<std::result::Result<Arc<Store>, String>>,
+    pub home: PathBuf,
+    data: Mutex<PathBuf>,
     pub watcher: Sender<Message>,
+    pub copier: Sender<Ask>,
+    pub copying: Mutex<Live>,
+    /// Goes up when the second copy's folder changes, which stops a run in progress.
+    pub copy_turn: AtomicU64,
+    /// Held while the second copy's settings are read and written back.
+    pub copy_config: Mutex<()>,
+    pub recovering: Mutex<()>,
     pub trouble: Mutex<Trouble>,
     /// Only files Onionskin itself restored since launch may be opened from the interface.
     pub restored: Mutex<HashSet<PathBuf>>,
@@ -26,6 +40,8 @@ pub struct Trouble {
     pub low_disk: Option<String>,
     /// Files that have stayed unreadable for a while, by project.
     pub locked: BTreeMap<String, Vec<String>>,
+    /// Why recording keeps failing, by project.
+    pub failing: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -60,13 +76,25 @@ pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl AppState {
-    pub fn new(data: &Path, watcher: Sender<Message>) -> Self {
-        let store = Store::open(data, Options::default()).map(Arc::new).map_err(|e| e.to_string());
+    pub fn new(home: &Path, watcher: Sender<Message>, copier: Sender<Ask>) -> Self {
+        let (data, missing) = match std::fs::read_to_string(home.join(CURRENT)) {
+            Ok(name) => (home.join(name.trim()), !home.join(name.trim()).join("history.db").is_file()),
+            Err(_) => (home.to_path_buf(), false),
+        };
+        // Starting an empty history here would look as if everything had been lost.
+        let store = if missing { Err(Error::Damaged("its folder is missing".into())) } else { Store::open(&data, Options::default()) };
+        let store = store.map(Arc::new).map_err(|e| e.to_string());
         let trouble = Trouble { damaged: store.as_ref().err().cloned(), ..Default::default() };
         AppState {
-            store,
-            data: data.into(),
+            store: RwLock::new(store),
+            home: home.into(),
+            data: Mutex::new(data),
             watcher,
+            copier,
+            copying: Mutex::default(),
+            copy_turn: AtomicU64::default(),
+            copy_config: Mutex::default(),
+            recovering: Mutex::default(),
             trouble: Mutex::new(trouble),
             restored: Mutex::default(),
             shortcut_error: Mutex::default(),
@@ -74,7 +102,22 @@ impl AppState {
     }
 
     pub fn store(&self) -> Result<Arc<Store>> {
-        self.store.clone().map_err(Error::Invalid)
+        self.store.read().unwrap_or_else(|e| e.into_inner()).clone().map_err(Error::Invalid)
+    }
+
+    pub fn data(&self) -> PathBuf {
+        lock(&self.data).clone()
+    }
+
+    /// Use a recovered history, in the folder `name` inside `home`, from now on.
+    pub fn switch_to(&self, name: &str, store: Store) -> Result<()> {
+        let tmp = self.home.join(format!("{CURRENT}.new"));
+        std::fs::write(&tmp, name)?;
+        std::fs::File::options().write(true).open(&tmp)?.sync_all()?;
+        std::fs::rename(&tmp, self.home.join(CURRENT))?;
+        *self.store.write().unwrap_or_else(|e| e.into_inner()) = Ok(Arc::new(store));
+        *lock(&self.data) = self.home.join(name);
+        Ok(())
     }
 
     pub fn settings(&self) -> Settings {

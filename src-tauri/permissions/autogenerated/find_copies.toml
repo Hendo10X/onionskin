@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-find-copies"
+description = "Enables the find_copies command without any pre-configured scope."
+commands.allow = ["find_copies"]
+
+[[permission]]
+identifier = "deny-find-copies"
+description = "Denies the find_copies command without any pre-configured scope."
+commands.deny = ["find_copies"]

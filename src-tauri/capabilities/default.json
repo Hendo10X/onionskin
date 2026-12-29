@@ -41,6 +41,12 @@
     "allow-get-storage",
     "allow-export-png",
     "allow-export-usage",
-    "allow-count-use"
+    "allow-count-use",
+    "allow-get-copy-status",
+    "allow-check-copy-folder",
+    "allow-set-second-copy",
+    "allow-copy-now",
+    "allow-find-copies",
+    "allow-recover"
   ]
 }

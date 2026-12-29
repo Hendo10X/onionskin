@@ -1,11 +1,13 @@
 //! Everything the interface can ask for. Paths come from the database or a dialog, never from the page,
-//! except a project folder the user picked or dropped.
+//! except folders the user picked or dropped, which are checked here.
 use crate::{
     apply_shortcut,
+    copier::{self, Advice, Ask, CopyStatus},
+    recover::{self, Recovered},
     state::{AppState, Settings, THEMES, Trouble, default_extensions, lock},
     watch::Message,
 };
-use onionskin_store::{Error, FileChange, FoundFile, Kind, Project, Result, Snapshot, StorageUse, clean_extensions, scan};
+use onionskin_store::{Error, FileChange, FoundFile, Kind, Project, Result, Snapshot, StorageUse, clean_extensions, copy::FoundCopy, scan};
 use serde::Serialize;
 use std::{
     collections::HashSet,
@@ -30,8 +32,8 @@ pub struct Found {
 }
 
 #[tauri::command(async)]
-pub fn pick_folder(app: AppHandle) -> Option<String> {
-    app.dialog().file().set_title("Choose a project folder").blocking_pick_folder()?.into_path().ok().map(|p| p.to_string_lossy().into_owned())
+pub fn pick_folder(app: AppHandle, title: Option<String>) -> Option<String> {
+    app.dialog().file().set_title(title.as_deref().unwrap_or("Choose a project folder")).blocking_pick_folder()?.into_path().ok().map(|p| p.to_string_lossy().into_owned())
 }
 
 /// Lists model files. Records nothing.
@@ -63,6 +65,7 @@ pub fn add_project(state: S, path: PathBuf, extensions: Vec<String>, excluded: V
         return Err(e);
     }
     let _ = state.watcher.send(Message::Refresh);
+    let _ = state.copier.send(Ask::Soon);
     store.project(&project.id)
 }
 
@@ -70,6 +73,7 @@ pub fn add_project(state: S, path: PathBuf, extensions: Vec<String>, excluded: V
 pub fn set_project_options(state: S, id: String, extensions: Vec<String>, excluded: Vec<String>) -> Result<Project> {
     let p = state.store()?.set_project_options(&id, &extensions, &excluded)?;
     let _ = state.watcher.send(Message::Changed { project: id, path: None });
+    let _ = state.copier.send(Ask::Later);
     Ok(p)
 }
 
@@ -83,6 +87,7 @@ pub fn relocate_project(state: S, id: String, path: PathBuf) -> Result<Project> 
 #[tauri::command(async)]
 pub fn remove_project(state: S, id: String, delete_history: bool) -> Result<()> {
     state.store()?.remove_project(&id, delete_history)?;
+    let _ = state.copier.send(Ask::Later);
     let _ = state.watcher.send(Message::Refresh);
     Ok(())
 }
@@ -120,24 +125,33 @@ fn save(state: &S, project: &str, note: Option<&str>) -> Result<String> {
 pub fn save_version(app: AppHandle, state: S, project: String, note: Option<String>) -> Result<String> {
     let id = save(&state, &project, note.as_deref())?;
     let _ = app.emit("history-changed", &project);
+    let _ = state.copier.send(Ask::Soon);
     Ok(id)
 }
 
 #[tauri::command(async)]
 pub fn edit_note(state: S, id: String, note: Option<String>) -> Result<()> {
-    state.store()?.edit_note(&id, note.as_deref())
+    state.store()?.edit_note(&id, note.as_deref())?;
+    let _ = state.copier.send(Ask::Later);
+    Ok(())
 }
 
 #[tauri::command(async)]
 pub fn promote_autosave(state: S, id: String, note: Option<String>) -> Result<()> {
-    state.store()?.promote_autosave(&id, note.as_deref())
+    state.store()?.promote_autosave(&id, note.as_deref())?;
+    let _ = state.copier.send(Ask::Soon);
+    Ok(())
 }
 
 /// With `confirm` false, only says how many bytes deleting would free.
 #[tauri::command(async)]
 pub fn delete_snapshot(state: S, id: String, confirm: bool) -> Result<u64> {
     let store = state.store()?;
-    if confirm { store.delete_snapshots(&[id]) } else { store.space_freed_by(&id) }
+    if !confirm {
+        return store.space_freed_by(&id);
+    }
+    let _ = state.copier.send(Ask::Later);
+    store.delete_snapshots(&[id])
 }
 
 #[tauri::command(async)]
@@ -227,7 +241,7 @@ pub struct SettingsView {
 }
 
 fn view(state: &S) -> SettingsView {
-    SettingsView { settings: state.settings(), shortcut_error: lock(&state.shortcut_error).clone(), data_folder: state.data.to_string_lossy().into_owned() }
+    SettingsView { settings: state.settings(), shortcut_error: lock(&state.shortcut_error).clone(), data_folder: state.data().to_string_lossy().into_owned() }
 }
 
 #[tauri::command(async)]
@@ -303,6 +317,38 @@ pub fn count_use(state: S, event: String) -> Result<()> {
         return Err(Error::Invalid("Unknown event.".into()));
     }
     state.store()?.count_use(&event)
+}
+
+#[tauri::command(async)]
+pub fn get_copy_status(state: S) -> Result<CopyStatus> {
+    copier::status(&state)
+}
+
+#[tauri::command(async)]
+pub fn check_copy_folder(state: S, path: PathBuf) -> Result<Advice> {
+    copier::advise(&state, &path)
+}
+
+/// Without a path, turns the second copy off. What was copied stays.
+#[tauri::command(async)]
+pub fn set_second_copy(state: S, path: Option<PathBuf>) -> Result<CopyStatus> {
+    copier::choose(&state, path.as_deref())?;
+    copier::status(&state)
+}
+
+#[tauri::command(async)]
+pub fn copy_now(state: S) {
+    let _ = state.copier.send(Ask::Now);
+}
+
+#[tauri::command(async)]
+pub fn find_copies(path: PathBuf) -> Vec<FoundCopy> {
+    copier::found(&path)
+}
+
+#[tauri::command(async)]
+pub fn recover(app: AppHandle, copy: PathBuf, list: String, into: PathBuf, keep_copying: bool) -> Result<Recovered> {
+    recover::recover(&app, &copy, &list, &into, keep_copying)
 }
 
 pub fn data_folder(app: &AppHandle) -> PathBuf {

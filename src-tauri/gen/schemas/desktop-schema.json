@@ -183,6 +183,18 @@
           "markdownDescription": "Enables the add_project command without any pre-configured scope."
         },
         {
+          "description": "Enables the check_copy_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-check-copy-folder",
+          "markdownDescription": "Enables the check_copy_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the copy_now command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-copy-now",
+          "markdownDescription": "Enables the copy_now command without any pre-configured scope."
+        },
+        {
           "description": "Enables the count_use command without any pre-configured scope.",
           "type": "string",
           "const": "allow-count-use",
@@ -213,10 +225,22 @@
           "markdownDescription": "Enables the export_usage command without any pre-configured scope."
         },
         {
+          "description": "Enables the find_copies command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-find-copies",
+          "markdownDescription": "Enables the find_copies command without any pre-configured scope."
+        },
+        {
           "description": "Enables the get_compare command without any pre-configured scope.",
           "type": "string",
           "const": "allow-get-compare",
           "markdownDescription": "Enables the get_compare command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the get_copy_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-copy-status",
+          "markdownDescription": "Enables the get_copy_status command without any pre-configured scope."
         },
         {
           "description": "Enables the get_scene command without any pre-configured scope.",
@@ -297,6 +321,12 @@
           "markdownDescription": "Enables the read_file_at command without any pre-configured scope."
         },
         {
+          "description": "Enables the recover command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-recover",
+          "markdownDescription": "Enables the recover command without any pre-configured scope."
+        },
+        {
           "description": "Enables the relocate_project command without any pre-configured scope.",
           "type": "string",
           "const": "allow-relocate-project",
@@ -339,6 +369,12 @@
           "markdownDescription": "Enables the set_project_options command without any pre-configured scope."
         },
         {
+          "description": "Enables the set_second_copy command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-second-copy",
+          "markdownDescription": "Enables the set_second_copy command without any pre-configured scope."
+        },
+        {
           "description": "Enables the set_settings command without any pre-configured scope.",
           "type": "string",
           "const": "allow-set-settings",
@@ -349,6 +385,18 @@
           "type": "string",
           "const": "deny-add-project",
           "markdownDescription": "Denies the add_project command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the check_copy_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-check-copy-folder",
+          "markdownDescription": "Denies the check_copy_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the copy_now command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-copy-now",
+          "markdownDescription": "Denies the copy_now command without any pre-configured scope."
         },
         {
           "description": "Denies the count_use command without any pre-configured scope.",
@@ -381,10 +429,22 @@
           "markdownDescription": "Denies the export_usage command without any pre-configured scope."
         },
         {
+          "description": "Denies the find_copies command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-find-copies",
+          "markdownDescription": "Denies the find_copies command without any pre-configured scope."
+        },
+        {
           "description": "Denies the get_compare command without any pre-configured scope.",
           "type": "string",
           "const": "deny-get-compare",
           "markdownDescription": "Denies the get_compare command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_copy_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-copy-status",
+          "markdownDescription": "Denies the get_copy_status command without any pre-configured scope."
         },
         {
           "description": "Denies the get_scene command without any pre-configured scope.",
@@ -465,6 +525,12 @@
           "markdownDescription": "Denies the read_file_at command without any pre-configured scope."
         },
         {
+          "description": "Denies the recover command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-recover",
+          "markdownDescription": "Denies the recover command without any pre-configured scope."
+        },
+        {
           "description": "Denies the relocate_project command without any pre-configured scope.",
           "type": "string",
           "const": "deny-relocate-project",
@@ -505,6 +571,12 @@
           "type": "string",
           "const": "deny-set-project-options",
           "markdownDescription": "Denies the set_project_options command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_second_copy command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-second-copy",
+          "markdownDescription": "Denies the set_second_copy command without any pre-configured scope."
         },
         {
           "description": "Denies the set_settings command without any pre-configured scope.",

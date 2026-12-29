@@ -21,6 +21,7 @@
   --color-ink: #ffffff;
   --color-danger: #f88070;
   --color-warn: #e2b340;
+  --color-good: #6fcf97;
   --font-sans: "Instrument Sans", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --text-small: 11.5px;
@@ -50,6 +51,7 @@
     --color-ink: #ffffff;
     --color-danger: #f88070;
     --color-warn: #e2b340;
+    --color-good: #6fcf97;
   }
   [data-theme="light"] {
     color-scheme: light;
@@ -69,6 +71,7 @@
     --color-ink: #ffffff;
     --color-danger: #b3261e;
     --color-warn: #8a5a00;
+    --color-good: #1d7a3e;
   }
   [data-theme="monokai"] {
     color-scheme: dark;
@@ -88,6 +91,7 @@
     --color-ink: #ffffff;
     --color-danger: #ff9a6b;
     --color-warn: #e6db74;
+    --color-good: #a6e22e;
   }
   [data-theme="solarized"] {
     color-scheme: dark;
@@ -107,6 +111,7 @@
     --color-ink: #001a20;
     --color-danger: #ff8a80;
     --color-warn: #d9a514;
+    --color-good: #a9c21f;
   }
   html, body, #root { height: 100%; }
   body {
@@ -148,4 +153,17 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
+}
+
+/* Messages in the corner slide up once, or just appear if the user prefers less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast 0.18s ease-out;
+  }
+  @keyframes toast {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
 }
